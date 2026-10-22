@@ -1,0 +1,93 @@
+blueprint:
+  name: Day and night climate temperature schedule
+  description: >
+    Set a climate entity to separate day and night target temperatures at the
+    configured times. This blueprint changes only the target temperature; it
+    does not change the climate entity's HVAC mode.
+  domain: automation
+  author: ishioni
+  source_url: https://github.com/ishioni/homeassistant-blueprints/blob/master/climate/day_night_temperature_schedule.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    climate_section:
+      name: Climate entity
+      icon: mdi:thermostat
+      input:
+        target_climate:
+          name: Climate entity
+          description: The climate entity whose target temperature is scheduled.
+          selector:
+            entity:
+              domain: climate
+
+    day_temperature_section:
+      name: Day temperature
+      icon: mdi:white-balance-sunny
+      input:
+        day_temperature:
+          name: Day target temperature
+          default: 21
+          selector:
+            number:
+              min: 15
+              max: 30
+              step: 0.5
+              unit_of_measurement: "°C"
+              mode: slider
+        day_time:
+          name: Day temperature time
+          default: "07:00:00"
+          selector:
+            time: {}
+
+    night_temperature_section:
+      name: Night temperature
+      icon: mdi:weather-night
+      input:
+        night_temperature:
+          name: Night target temperature
+          default: 18
+          selector:
+            number:
+              min: 15
+              max: 30
+              step: 0.5
+              unit_of_measurement: "°C"
+              mode: slider
+        night_time:
+          name: Night temperature time
+          default: "22:00:00"
+          selector:
+            time: {}
+
+triggers:
+  - trigger: time
+    at: !input day_time
+    id: day_temperature
+  - trigger: time
+    at: !input night_time
+    id: night_temperature
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: day_temperature
+        sequence:
+          - action: climate.set_temperature
+            target:
+              entity_id: !input target_climate
+            data:
+              temperature: !input day_temperature
+      - conditions:
+          - condition: trigger
+            id: night_temperature
+        sequence:
+          - action: climate.set_temperature
+            target:
+              entity_id: !input target_climate
+            data:
+              temperature: !input night_temperature
+
+mode: single
